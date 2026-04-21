@@ -1,4 +1,5 @@
 import numpy as np
+from itertools import combinations
 from sklearn.linear_model import LinearRegression
 from sklearn.preprocessing import PolynomialFeatures
 
@@ -28,7 +29,8 @@ class PolynomialColorCorrection:
         self.regressor = None
 
     def _transform_features(self, X):
-        transformed = ...
+        poly = PolynomialFeatures(degree=self.degree, include_bias=False)
+        transformed = poly.fit_transform(X)
         return transformed
 
     def fit(self, src, dst):
@@ -103,7 +105,19 @@ class RootPolynomialColorCorrection:
 
     def _transform_features(self, X):
         """Transform input features using root-polynomial terms"""
-        transformed = ...
+        X = np.asarray(X, dtype=np.float64)
+        features = [X]
+
+        max_degree = min(self.degree, X.shape[1])
+        for degree in range(2, max_degree + 1):
+            degree_terms = []
+            for idxs in combinations(range(X.shape[1]), degree):
+                term = np.prod(X[:, idxs], axis=1)
+                degree_terms.append(np.power(term, 1.0 / degree))
+            if degree_terms:
+                features.append(np.stack(degree_terms, axis=1))
+
+        transformed = np.concatenate(features, axis=1)
         return transformed
 
     def fit(self, src, dst):
@@ -178,7 +192,27 @@ class ScalableRationalColorCorrection:
     
     def _transform_features(self, X):
         """Transform input features using scalable-rational terms"""
-        transformed = ...
+        X = np.asarray(X, dtype=np.float64)
+        x, y, z = X[:, 0], X[:, 1], X[:, 2]
+        scale = (x + y + z + self.eps)
+
+        if self.degree == 1:
+            transformed = X
+        else:
+            transformed = np.stack(
+                [
+                    x,
+                    y,
+                    z,
+                    (x * x) / scale,
+                    (y * y) / scale,
+                    (z * z) / scale,
+                    (x * y) / scale,
+                    (x * z) / scale,
+                    (y * z) / scale,
+                ],
+                axis=1,
+            )
         return transformed
     
     def fit(self, src, dst):

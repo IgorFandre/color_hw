@@ -24,7 +24,7 @@ def get_color_responses(hsi: np.ndarray, sens: np.ndarray):
     Returns:
         (height, width, 3) color responses
     """
-    colors = ...
+    colors = hsi @ sens
     return colors
 
 
@@ -40,7 +40,7 @@ def xyz2linrgb(xyz: np.ndarray):
     Returns:
         linrgb: Linear RGB values (height, width, 3)
     """
-    linrgb = ...
+    linrgb = np.clip(xyz @ XYZ2LINRGB, 0.0, 1.0)
     return linrgb.astype(np.float32)
 
 def linrgb2srgb(linrgb: np.ndarray):
@@ -51,7 +51,12 @@ def linrgb2srgb(linrgb: np.ndarray):
     Returns:
         srgb: sRGB values (height, width, 3)
     """
-    srgb = ...
+    srgb = np.where(
+        linrgb <= 0.0031308,
+        12.92 * linrgb,
+        1.055 * np.power(linrgb, 1.0 / 2.4) - 0.055,
+    )
+    srgb = np.clip(srgb, 0.0, 1.0)
     return srgb.astype(np.float32)
 
 def xyz2srgb(xyz: np.ndarray):

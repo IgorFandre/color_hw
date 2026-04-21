@@ -14,7 +14,11 @@ class ColorCorrectionMetrics:
         Returns:
             ndarray: Angles in degrees, shape predicted.shape[:-1].
         """
-        angle_deg = ...
+        dot = np.sum(predicted * target, axis=-1)
+        pred_norm = np.linalg.norm(predicted, axis=-1) + 1e-9
+        target_norm = np.linalg.norm(target, axis=-1) + 1e-9
+        cos_angle = np.clip(dot / (pred_norm * target_norm), -1.0, 1.0)
+        angle_deg = np.degrees(np.arccos(cos_angle))
         return angle_deg
 
 
@@ -30,7 +34,11 @@ class ColorCorrectionMetrics:
         Returns:
             ndarray: Shape predicted.shape[:-1], angles in degrees.
         """
-        angle_deg = ...
+        dot = np.sum(predicted * target, axis=-1)
+        pred_norm = np.linalg.norm(predicted, axis=-1)
+        target_norm = np.linalg.norm(target, axis=-1)
+        cos_angle = np.clip(dot / (pred_norm * target_norm + 1e-8), -1.0, 1.0)
+        angle_deg = np.degrees(np.arccos(cos_angle))
         return angle_deg
 
 

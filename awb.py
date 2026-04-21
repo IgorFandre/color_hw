@@ -10,7 +10,7 @@ def GrayWorld(image: np.ndarray):
         white_point: Estimated white point multipliers normalized
             by the green channel, shape (3,)
     """
-    white_point = ...
+    white_point = np.mean(image, axis=(0, 1))
     return white_point / white_point[1]
 
 
@@ -23,7 +23,7 @@ def MaxRGB(image: np.ndarray):
         white_point: Estimated white point multipliers normalized
             by the green channel, shape (3,)
     """
-    white_point = ...
+    white_point = np.max(image, axis=(0, 1))
     return white_point / white_point[1]
 
 
@@ -38,5 +38,11 @@ def GrayEdge(image: np.ndarray):
     Returns:
         white_point: Shape (3,), illuminant estimate normalized by green.
     """
-    white_point = ...
+    grad_y, grad_x = np.gradient(np.mean(image, axis=-1))
+    grad_avg = np.sqrt(grad_x ** 2 + grad_y ** 2)
+    grad_mask = grad_avg > np.mean(grad_avg)
+    if np.any(grad_mask):
+        white_point = np.mean(image[grad_mask], axis=0)
+    else:
+        white_point = np.mean(image, axis=(0, 1))
     return white_point / white_point[1]
